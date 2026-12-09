@@ -34,7 +34,7 @@ jobs:
       RUST_BACKTRACE: short
     steps:
       - name: Checkout
-        uses: actions/checkout@v6
+        uses: actions/checkout@v7
 
       - name: Read pgrx version from Cargo.toml
         run: |
@@ -105,7 +105,7 @@ jobs:
       # we don't recompile it on every run.
       - name: Cache cargo-pgrx binary
         id: pgrx-bin-cache
-        uses: actions/cache@v5
+        uses: actions/cache@v6
         with:
           path: ~/.cargo/bin/cargo-pgrx
           key: cargo-pgrx-${{ runner.os }}-${{ env.PGRX_VERSION }}
@@ -122,7 +122,7 @@ jobs:
       # rebuild over any pre-phase-8 cache that compiled without SSL.
       - name: Cache provisioned Postgres ($PGRX_HOME)
         id: pgrx-pg-cache
-        uses: actions/cache@v5
+        uses: actions/cache@v6
         with:
           path: ${{ env.PGRX_HOME }}
           key: pgrx-pg-${{ runner.os }}-${{ env.PGRX_VERSION }}-pg${{ matrix.pg-major }}-ssl
