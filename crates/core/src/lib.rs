@@ -94,6 +94,8 @@ pub extern "C-unwind" fn _PG_init() {
     // case where two bgworkers in the same postmaster process
     // race; postmaster is single-process so they don't, but
     // belt-and-suspenders).
+    // Keep the configured ring backend; post-quantum TLS is outside v0's scope.
+    #[allow(deprecated)]
     let _ = tokio_rustls::rustls::crypto::ring::default_provider().install_default();
 
     // Frontend bgworker (Q22 → option (a)): registered statically so

@@ -11,27 +11,27 @@ resolver = "3"
 [workspace.package]
 version      = "0.0.1"
 edition      = "2024"
-rust-version = "1.95"
+rust-version = "1.100"
 license      = "MIT"
 repository   = "https://github.com/example/pg_transport"
 authors      = ["pg_transport contributors"]
 
 [workspace.dependencies]
 # pgrx requires exact-version pinning; bump in lockstep across the workspace.
-pgrx       = { version = "=0.18.0" }
-pgrx-tests = { version = "=0.18.0" }
+pgrx       = { version = "=0.20.1" }
+pgrx-tests = { version = "=0.20.1" }
 
 # Async runtime + Stream trait. Backend uses current-thread `block_on`
 # per handoff; frontend uses current-thread + LocalSet. See
 # docs/design/backend-handoff.md and docs/design/architecture.md.
-tokio   = { version = "1", default-features = false }
+tokio   = { version = "1.54.1", default-features = false }
 futures = { version = "0.3", default-features = false }
 
 # Wire layer (sunng87/pgwire). Phase 4 brings up the FE/BE v3
 # protocol; phase 8 enables TLS via tokio_rustls + ring (Q12
 # re-litigated as Q26 — pgwire 0.40 hard-binds TLS to tokio_rustls,
 # so the original rust-openssl plan would need a pgwire fork).
-pgwire = { version = "0.40", default-features = false, features = ["server-api-ring"] }
+pgwire = { version = "0.43", default-features = false, features = ["server-api-ring"] }
 
 # Phase-5 bench client: tokio-postgres as the libpq-compatible
 # client driver. `default = ["runtime"]` is fine — bench is its

@@ -26,9 +26,6 @@ jobs:
         # they're promoted to the supported list.
         pg-major: ["18"]
     env:
-      # Pin cargo-pgrx to the workspace's pgrx dependency version
-      # (workspace Cargo.toml uses `pgrx = "=0.18.0"`).
-      PGRX_VERSION: "0.18.0"
       # Provision Postgres inside the workspace so the cache action
       # below can capture it as a single directory.
       PGRX_HOME: ${{ github.workspace }}/.pgrx
@@ -38,6 +35,25 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v6
+
+      - name: Read pgrx version from Cargo.toml
+        run: |
+          python3 - <<'PY'
+          import os
+          import re
+          import sys
+          import tomllib
+
+          with open("Cargo.toml", "rb") as manifest:
+              dependencies = tomllib.load(manifest)["workspace"]["dependencies"]
+          version = dependencies["pgrx"]["version"]
+          if not re.fullmatch(r"=[0-9]+\.[0-9]+\.[0-9]+", version):
+              sys.exit("::error::pgrx must use an exact =X.Y.Z version pin in Cargo.toml")
+          if dependencies["pgrx-tests"]["version"] != version:
+              sys.exit("::error::pgrx and pgrx-tests version pins must match")
+          with open(os.environ["GITHUB_ENV"], "a") as env:
+              print(f"PGRX_VERSION={version[1:]}", file=env)
+          PY
 
       # Build deps for compiling Postgres from source under `cargo pgrx init`.
       # Mirrors the apt list `just doctor` recommends. `sysbench` is

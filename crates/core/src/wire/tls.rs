@@ -3,7 +3,7 @@
 //!
 //! ## Plumbing
 //!
-//! pgwire 0.40 hard-binds its TLS plumbing to `tokio_rustls`
+//! pgwire hard-binds its TLS plumbing to `tokio_rustls`
 //! (see Q26 in `docs/design/roadmap.md`; original Q12 picked
 //! rust-openssl but switching to rustls avoids forking pgwire).
 //! `process_socket(tcp, Some(acceptor), handlers)` does:
@@ -25,16 +25,16 @@
 //!   variation (Q13 in the roadmap) is deferred.
 //! - **Server-only auth.** No client-cert verification; the
 //!   `pg_transport.tls_ca_file` GUC + `cert` auth method are
-//!   deferred until an upstream pgwire bug in
-//!   `ClientInfo::client_certificates()` lands a fix (the downcast
-//!   targets `TlsStream<TcpStream>` but pgwire wraps in `MaybeTls`,
-//!   so the accessor panics on every call). See
+//!   still deferred, although pgwire 0.43 now exposes cached client
+//!   certificates without the earlier downcast bug. See
 //!   [backend-wire.md §4](../../../../docs/design/backend-wire.md).
 //! - **TLS 1.2+ via the rustls default.** rustls' default
 //!   `ServerConfig` rejects < TLS 1.2; we don't expose
 //!   `tls_min_proto` as a GUC in v0.
 //! - **Crypto provider.** `_PG_init` installs the `ring` provider
-//!   process-wide; if the operator forgot to do that we'd panic
+//!   process-wide. It has no post-quantum support and is deprecated
+//!   in rustls 0.23.48; v0 retains it to preserve the TLS backend.
+//!   If the operator forgot to install it we'd panic
 //!   at `ServerConfig::builder()` with "no process-level
 //!   CryptoProvider available".
 
@@ -104,9 +104,7 @@ pub fn build() -> Result<Option<Arc<TlsAcceptor>>, IoError> {
     // ServerConfig::builder picks the default crypto provider
     // installed in _PG_init() (ring). `with_no_client_auth` =
     // server-only TLS; client-cert verification (and the `cert`
-    // auth method) come in a later phase — currently deferred
-    // pending a pgwire 0.40 upstream fix to
-    // `ClientInfo::client_certificates()` (see module-level docs).
+    // auth method) come in a later phase (see module-level docs).
     let config = ServerConfig::builder()
         .with_no_client_auth()
         .with_single_cert(certs_vec, key)

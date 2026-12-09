@@ -194,21 +194,13 @@ TLS only), `md5`, `scram-sha-256`. Methods *not* in v0 (need new
 phases): `cert`, `gss`, `sspi`, `ldap`, `pam`, `radius`, `peer`,
 `bsd`, `ident`.
 
-**`cert` and `peer` were originally next-priority but are both
-blocked on prerequisites:**
+**`cert` and `peer` were originally next-priority but remain deferred:**
 
-- `cert` is blocked on a [pgwire 0.40 upstream
-  bug](https://github.com/sunng87/pgwire/blob/master/src/tokio/server.rs)
-  in `ClientInfo::client_certificates()` — the downcast targets
-  `TlsStream<TcpStream>` but `process_socket` wraps in `MaybeTls`,
-  so `.unwrap()` panics on every call. Reproduced with a working
-  rustls `WebPkiClientVerifier` (allow_unauthenticated mode) +
-  x509-certificate-based CN extraction; the dispatch logic is
-  trivially correct but the bridge from rustls to the auth
-  dispatcher panics. Un-block path: a 5-line upstream fix (or a
-  local pgwire fork via `[patch.crates-io]`). Tracking upstream;
-  un-defer when a patched pgwire release is available or we elect
-  to carry a fork.
+- `cert` was blocked on pgwire 0.40's
+  `ClientInfo::client_certificates()` downcast bug. pgwire 0.43
+  exposes cached client certificates, removing that prerequisite.
+  Client-cert verification, CA configuration, and certificate-to-role
+  mapping are still outside v0's scope.
 - `peer` is blocked on `uds_handoff` — a client-facing UDS
   transport is a separate v0+ work item per
   [frontend-handoff.md §1](frontend-handoff.md#1-when-to-use-this-path).
@@ -250,12 +242,15 @@ wire briefly during the SCRAM exchange or `password` auth.
 **Library: rustls** via [`tokio_rustls`](https://crates.io/crates/tokio-rustls)
 with the `ring` crypto provider (re-resolved as Q26;
 [`_PG_init`](../../crates/core/src/lib.rs) installs the provider
-process-wide). pgwire 0.40's `process_socket` takes a
+process-wide). pgwire 0.43's `process_socket` takes a
 `tokio_rustls::TlsAcceptor` and has no plug-in point for a different
 TLS backend, which forced the switch from rust-openssl. Cost: TLS
 material lives in our own GUCs rather than inheriting the cluster's
 `ssl_*`; FIPS via the `aws-lc-rs` provider is a one-feature-flag
-swap later if needed.
+swap later if needed. rustls 0.23.48 deprecates the ring provider
+because it lacks post-quantum algorithms; v0 deliberately retains
+the configured provider rather than changing TLS backends during
+dependency upgrades.
 
 | GUC                          | Purpose                                                        | Default               |
 | ---------------------------- | -------------------------------------------------------------- | --------------------- |

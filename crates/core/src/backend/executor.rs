@@ -590,6 +590,9 @@ impl<'a> TupleDescRef<'a> {
 
 /// Owned `pg_sys::Portal`. Drops via `PortalDrop(portal, false)`.
 ///
+/// Portals abandoned before `PortalStart` are marked failed before
+/// dropping, so PostgreSQL can clean up partially initialized state.
+///
 /// Stage A uses anonymous portals only ([`Self::create_anonymous`]).
 /// Named portals (cursors held across Execute calls) are a Stage
 /// C+ concern.
@@ -757,10 +760,17 @@ impl Portal {
 impl Drop for Portal {
     fn drop(&mut self) {
         if !self.raw.is_null() {
-            // SAFETY: matches CreatePortal. PortalDrop is the
-            // documented teardown; releases executor state and
-            // frees the portal's MemoryContext.
-            unsafe { pg_sys::PortalDrop(self.raw, false) };
+            // SAFETY: we own the live portal created by CreatePortal.
+            unsafe {
+                // PortalDrop rejects portals whose setup never reached PortalStart.
+                if matches!(
+                    (*self.raw).status,
+                    pg_sys::PortalStatus::PORTAL_NEW | pg_sys::PortalStatus::PORTAL_DEFINED
+                ) {
+                    pg_sys::MarkPortalFailed(self.raw);
+                }
+                pg_sys::PortalDrop(self.raw, false);
+            }
             self.raw = std::ptr::null_mut();
         }
     }
@@ -923,6 +933,35 @@ mod tests {
             // SAFETY: with_xact established the xact + memcontext.
             let portal = unsafe { Portal::create_anonymous(ctx) };
             assert!(!portal.as_ptr().is_null(), "CreatePortal returned null");
+            // SAFETY: the live portal owns a NUL-terminated name; copy it before drop.
+            let name = unsafe { CStr::from_ptr((*portal.as_ptr()).name) }.to_owned();
+            drop(portal);
+            // SAFETY: with_xact keeps the portal manager available for lookup.
+            assert!(unsafe { pg_sys::GetPortalByName(name.as_ptr()) }.is_null());
+            Ok(())
+        })
+        .expect("with_xact failed");
+    }
+
+    #[pg_test]
+    fn pg_portal_define_drop_without_start() {
+        with_xact(true, |ctx| -> PgWireResult<()> {
+            // SAFETY: with_xact established the xact + memcontext.
+            let portal = unsafe { Portal::create_anonymous(ctx) };
+            // SAFETY: an empty query uses an unknown tag and no statements or cached plan.
+            unsafe {
+                portal.define(
+                    c"",
+                    pg_sys::CommandTag::CMDTAG_UNKNOWN,
+                    std::ptr::null_mut(),
+                    std::ptr::null_mut(),
+                );
+            }
+            // SAFETY: the live portal owns a NUL-terminated name; copy it before drop.
+            let name = unsafe { CStr::from_ptr((*portal.as_ptr()).name) }.to_owned();
+            drop(portal);
+            // SAFETY: with_xact keeps the portal manager available for lookup.
+            assert!(unsafe { pg_sys::GetPortalByName(name.as_ptr()) }.is_null());
             Ok(())
         })
         .expect("with_xact failed");
