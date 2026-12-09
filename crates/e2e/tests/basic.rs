@@ -625,6 +625,20 @@ async fn tls_sslmode_disable_still_works() -> Result<()> {
 // tests would have failed at the first call.
 
 #[tokio::test]
+async fn extended_query_empty_statement_keeps_connection_usable() -> Result<()> {
+    let c = Cluster::shared().await;
+    let client = c.connect("postgres").await?;
+    for sql in ["", " ; \n; "] {
+        let statement = client.prepare(sql).await?;
+        assert!(client.query(&statement, &[]).await?.is_empty());
+        assert_eq!(client.execute(&statement, &[]).await?, 0);
+    }
+    let row = client.query_one("SELECT 1::int", &[]).await?;
+    assert_eq!(row.get::<_, i32>(0), 1);
+    Ok(())
+}
+
+#[tokio::test]
 async fn extended_query_no_params_typed_row() -> Result<()> {
     // The smallest possible extended-query path: `query` with no
     // params, one column, one row. Exercises Parse + Bind +

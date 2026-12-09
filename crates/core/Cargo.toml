@@ -68,7 +68,7 @@ libc = "0.2"
 # via pgwire but listed here as a direct dep to avoid relying on a
 # transitive. hmac / sha2 do the SCRAM proof verification (phase
 # 7.3) — both also pgwire transitives, promoted to direct.
-base64 = "0.22"
+base64 = "0.23"
 hmac   = "0.13"
 sha2   = "0.11"
 

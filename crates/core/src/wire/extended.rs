@@ -73,7 +73,7 @@ impl QueryParser for PgTransportQueryParser {
         _client: &C,
         sql: &str,
         types: &[Option<Type>],
-    ) -> PgWireResult<Self::Statement>
+    ) -> PgWireResult<Option<Self::Statement>>
     where
         C: ClientInfo + Unpin + Send + Sync,
     {
@@ -83,7 +83,7 @@ impl QueryParser for PgTransportQueryParser {
         );
         let hints: Vec<Option<u32>> = types.iter().map(|t| t.as_ref().map(|t| t.oid())).collect();
         let prepared = spi_ext::prepare(sql, &hints)?;
-        Ok(PgTransportStatement(Arc::new(prepared)))
+        Ok(Some(PgTransportStatement(Arc::new(prepared))))
     }
 
     fn get_parameter_types(&self, stmt: &Self::Statement) -> PgWireResult<Vec<Type>> {

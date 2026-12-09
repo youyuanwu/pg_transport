@@ -310,11 +310,13 @@ async fn write_opcode_async(stream: &AsyncFd<UnixStream>, opcode: u8) -> io::Res
 /// by `AsyncFd`) and registers it with the current tokio reactor.
 ///
 /// `Interest::READABLE | Interest::WRITABLE` is the default
-/// readiness mask `AsyncFd::new` uses; we name it explicitly for
+/// readiness mask `AsyncFd::register` uses; we name it explicitly for
 /// future readers.
 pub fn wrap_for_async(stream: UnixStream) -> io::Result<AsyncFd<UnixStream>> {
     stream.set_nonblocking(true)?;
-    AsyncFd::with_interest(stream, Interest::READABLE | Interest::WRITABLE)
+    // SAFETY: the owned UnixStream keeps the same valid fd open until AsyncFd drops it.
+    unsafe { AsyncFd::register_with_interest(stream, Interest::READABLE | Interest::WRITABLE) }
+        .map_err(io::Error::from)
 }
 
 // Helper trait so we can `?` on raw-fd → OwnedFd construction.

@@ -1,7 +1,7 @@
 # pg_transport
 
 > Status: **research framework** — not production software.
-> Language: **Rust + pgrx 0.18** · Target: **PostgreSQL 18** · License: MIT.
+> Language: **Rust + pgrx 0.20** · Target: **PostgreSQL 18** · License: MIT.
 
 `pg_transport` is a PostgreSQL extension that experiments with
 **alternative in-process network entry points** for PG. It runs as a
@@ -103,7 +103,7 @@ Source map: [`crates/core/`](crates/core) (cdylib),
 
 ## Quick start
 
-Requires Rust 1.95+ and the `just` task runner.
+Requires Rust 1.100+ and the `just` task runner.
 
 ```sh
 # One-time: provision PG 18 under $PGRX_HOME (~5–10 min, ~1.5 GB)
