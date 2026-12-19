@@ -225,20 +225,15 @@ async fn frontend_main() {
 
 /// Non-blocking check: is the postmaster still alive?
 ///
-/// PG 18 keeps a self-pipe whose write end is held by the postmaster
+/// PostgreSQL keeps a self-pipe whose write end is held by the postmaster
 /// and whose read end (`postmaster_alive_fds[POSTMASTER_FD_WATCH]`,
 /// non-blocking) is inherited by every child. EOF on the read end
 /// means the postmaster has exited; `EAGAIN` means it's still alive.
 ///
-/// PG's own `PostmasterIsAliveInternal()` (storage/pmsignal.c) is a
-/// six-line static-inline that bindgen does not export; this is the
-/// same body. The wrapping `PostmasterIsAlive()` macro just calls it.
-///
 /// Returns `true` only on the unambiguous EOF case; every other
 /// outcome (EAGAIN, EINTR, unexpected error, surprise byte) is
-/// reported as "alive" — same posture as PG, which means a transient
-/// glitch leaves us relying on the SIGTERM path rather than racing
-/// it.
+/// reported as "alive", so a transient glitch leaves us relying on
+/// the SIGTERM path rather than racing it.
 fn postmaster_died() -> bool {
     let fd = unsafe { pg_sys::postmaster_alive_fds[pg_sys::POSTMASTER_FD_WATCH as usize] };
     let mut byte: u8 = 0;

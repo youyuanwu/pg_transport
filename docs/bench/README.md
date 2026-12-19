@@ -63,7 +63,9 @@ see [../design/architecture.md](../design/architecture.md).
 
 ## Reproduce
 
-The commands below reproduce a full sweep set. Each sweep writes
+The commands below run a full sweep set on the current target (PG 19).
+To reproduce the published PG 18 measurements, use the commit and
+PostgreSQL version recorded for that run. Each sweep writes
 a fresh `OUTDIR/{results.tsv, results.md, run.log,
 progress.log}`. Pick an `OUTDIR` path (typically a dated
 subfolder so per-run artefacts stay co-located), then:
@@ -113,8 +115,9 @@ Also capture a host snapshot for the run-specific README:
   echo "=== tool versions ==="
   rustc --version; cargo --version; just --version
   sysbench --version 2>&1 | head -1
-  "$HOME"/.pgrx/18.4/pgrx-install/bin/pgbench --version | head -1
-  "$HOME"/.pgrx/18.4/pgrx-install/bin/postgres --version | head -1
+  pg_bin="$(dirname "$(just _pg-config pg19)")"
+  "$pg_bin/pgbench" --version | head -1
+  "$pg_bin/postgres" --version | head -1
 } > "$OUT/host.txt"
 ```
 

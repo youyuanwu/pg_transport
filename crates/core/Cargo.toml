@@ -16,14 +16,14 @@ authors.workspace      = true
 [lib]
 crate-type = ["cdylib"]
 
-# v0 ships PG 18 only. The `pg18` feature is required by pgrx to
+# v0 ships PG 19 only. The `pg19` feature is required by pgrx to
 # select the headers/symbols. `pg_test` is required by `cargo pgrx
 # test`. There are deliberately no *transport* features — the single
 # v0 transport (`tcp_handoff`) is an unconditional dependency. See
 # docs/design/workspace.md §2.
 [features]
-default = ["pg18"]
-pg18    = ["pgrx/pg18", "pgrx-tests/pg18"]
+default = ["pg19"]
+pg19    = ["pgrx/pg19", "pgrx-tests/pg19"]
 pg_test = []
 
 [dependencies]
@@ -55,11 +55,7 @@ pgwire      = { workspace = true }
 async-trait = { workspace = true }
 bytes       = { workspace = true }
 
-# Used for the postmaster-death watchdog: PG 18 only exports
-# `postmaster_alive_fds[POSTMASTER_FD_WATCH]` (the watch end of the
-# self-pipe); `PostmasterIsAlive[Internal]` is a static inline that
-# bindgen omits. We replicate its non-blocking `read()` of 1 byte
-# inline — see frontend.rs.
+# Used for socket operations and the postmaster-death watchdog.
 libc = "0.2"
 
 # Phase 7 (wire-layer auth) deps. base64 decodes pg_authid SCRAM

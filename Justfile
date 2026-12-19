@@ -29,8 +29,8 @@ export PGRX_HOME := env_var_or_default("PGRX_HOME", env_var("HOME") / ".pgrx")
 EXT := "pg_transport"
 
 # Postgres major targeted by single-version recipes.
-# v0 ships PG 18 only (see docs/design/roadmap.md §1).
-default_pg := "pg18"
+# v0 ships PG 19 only (see docs/design/roadmap.md §1).
+default_pg := "pg19"
 
 # ---------------------------------------------------------------------------
 # Default recipe: list everything.
@@ -43,7 +43,7 @@ default:
 # One-time environment setup
 # ---------------------------------------------------------------------------
 
-# Provision PG 18 in $PGRX_HOME (downloads source, builds with
+# Provision PG 19 in $PGRX_HOME (downloads source, builds with
 # --enable-cassert + --with-openssl). One-time, ~5–10 min, ~1.5 GB.
 #
 # --with-openssl is required for the phase-8 TLS path: pgrx's
@@ -52,12 +52,11 @@ default:
 # breaks the e2e TLS tests. The Rust wire layer doesn't need it
 # (rustls is self-contained) but the e2e harness drives psql,
 # which links libpq, which needs OpenSSL at build time.
-init:
-    @echo "PGRX_HOME=$PGRX_HOME"
-    cargo pgrx init --pg18 download --configure-flag=--with-openssl
+init: (init-one default_pg)
 
-# Provision a single major. Usage: `just init-one pg=pg17`.
+# Provision a single major. Usage: `just init-one pg19`.
 init-one pg=default_pg:
+    @echo "PGRX_HOME=$PGRX_HOME"
     cargo pgrx init --{{pg}} download --configure-flag=--with-openssl
 
 # Print the resolved pg_config for each provisioned major.
@@ -69,11 +68,11 @@ which-pg:
 # Build / run / test
 # ---------------------------------------------------------------------------
 
-# Compile the extension against a Postgres major. Usage: `just build pg=pg17`.
+# Compile the extension against a Postgres major. Usage: `just build pg19`.
 build pg=default_pg:
     cargo pgrx package --package {{EXT}} --pg-config "$(just _pg-config {{pg}})"
 
-# Start a psql session on a freshly-built extension. Usage: `just run pg=pg17`.
+# Start a psql session on a freshly-built extension. Usage: `just run pg19`.
 run pg=default_pg:
     cargo pgrx run {{pg}} --package {{EXT}}
 
@@ -109,7 +108,7 @@ regress pg=default_pg:
     fi
     # No --release: pg_regress runs golden-file diffs, not benchmarks,
     # so the dev profile is fine. Sharing the dev target dir with
-    # `just test pg18` avoids a second full pgrx-pg-sys rebuild
+    # `just test` avoids a second full pgrx-pg-sys rebuild
     # (saves ~1 minute on `just check`).
     cargo pgrx install --package {{EXT}} --pg-config "$pgcfg"
     inputdir="crates/core/tests/pg_regress"
@@ -139,7 +138,7 @@ regress pg=default_pg:
         "${tests[@]}"
     popd >/dev/null
 
-# Alias kept for forward-compat with a PG 17 + PG 18 matrix.
+# Alias for testing all supported majors (currently just PG 19).
 test-all: test
 
 # Pure-Rust unit tests (no Postgres needed). Fast inner loop.
@@ -164,17 +163,14 @@ fmt-check:
 lint:
     cargo clippy --workspace --all-targets -- -D warnings
 
-# CI gate: format check + lint + unit tests + pg18 + pg_regress + e2e.
-check: fmt-check lint unit
-    just test pg18
-    just regress pg18
-    just e2e pg18
+# CI gate: format check + lint + unit tests + extension tests + pg_regress + e2e.
+check pg=default_pg: fmt-check lint unit (test pg) (regress pg) (e2e pg)
 
 # ---------------------------------------------------------------------------
 # Packaging
 # ---------------------------------------------------------------------------
 
-# Produce an installable tree for one major. Usage: `just package pg=pg17`.
+# Produce an installable tree for one major. Usage: `just package pg19`.
 package pg=default_pg:
     cargo pgrx package --package {{EXT}} --pg-config "$(just _pg-config {{pg}})"
 

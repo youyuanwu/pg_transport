@@ -38,7 +38,7 @@ use std::sync::atomic::{AtomicU64, Ordering};
 use pgrx::pg_sys;
 use pgwire::error::PgWireResult;
 
-use super::spi::panic_to_pgwire;
+use super::spi::abort_panic_to_pgwire;
 
 // ---------------------------------------------------------------------------
 // XactCtx + with_xact — xact bracket without SPI
@@ -158,13 +158,7 @@ where
             // PG ERROR longjmp'd through the body. AbortCurrent-
             // Transaction handles snapshot cleanup itself; we
             // must NOT call Pop here.
-            //
-            // SAFETY: AbortCurrentTransaction is safe from any
-            // non-DEFAULT TBLOCK_* state.
-            unsafe {
-                pg_sys::AbortCurrentTransaction();
-            }
-            Err(panic_to_pgwire(panic_payload))
+            Err(abort_panic_to_pgwire(panic_payload))
         }
     }
 }
@@ -209,7 +203,7 @@ impl CachedPlanSource {
     /// into the source's own memory context.
     pub unsafe fn create(
         _ctx: &XactCtx,
-        raw_parse_tree: *mut pg_sys::RawStmt,
+        raw_parse_tree: *const pg_sys::RawStmt,
         query_string: &CStr,
         command_tag: pg_sys::CommandTag::Type,
     ) -> Self {
@@ -248,8 +242,8 @@ impl CachedPlanSource {
                 param_types.len() as i32,
             )
         };
-        // SAFETY: matches the PG 18 signature; nulls for parser
-        // setup are valid ("we already have the analyzed list").
+        // SAFETY: nulls for parser setup are valid because we already
+        // have the analyzed list.
         unsafe {
             pg_sys::CompleteCachedPlan(
                 self.raw,

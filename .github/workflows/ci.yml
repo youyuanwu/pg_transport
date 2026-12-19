@@ -18,14 +18,14 @@ permissions:
 jobs:
   build:
     name: just check (PG ${{ matrix.pg-major }})
-    runs-on: ubuntu-24.04
+    runs-on: ubuntu-latest
     strategy:
       fail-fast: false
       matrix:
-        # v0 ships PG 18 only (see docs/design/roadmap.md §1).
+        # v0 ships PG 19 only (see docs/design/roadmap.md §1).
         # Additional majors land per-phase; add to the matrix when
         # they're promoted to the supported list.
-        pg-major: ["18"]
+        pg-major: ["19"]
     env:
       # Provision Postgres inside the workspace so the cache action
       # below can capture it as a single directory.
@@ -118,7 +118,7 @@ jobs:
       # postgres harness covering the wire layer + slot handoff).
       # See Justfile.
       - name: just check
-        run: just check
+        run: just check pg${{ matrix.pg-major }}
 
       # Smoke-shape bench runs. NOT part of `just check` because they
       # build the cdylib in --release (LTO=fat, slow) and devs want

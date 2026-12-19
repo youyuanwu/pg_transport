@@ -31,7 +31,7 @@ Positional arguments (just 1.51 has no kwarg form — see
 
 | Position | Name          | Default      | Meaning                                                                                       |
 | -------- | ------------- | ------------ | --------------------------------------------------------------------------------------------- |
-| 1        | `pg`          | `pg18`       | Postgres major (only `pg18` provisioned in v0).                                               |
+| 1        | `pg`          | `pg19`       | Postgres major (only `pg19` provisioned in v0).                                               |
 | 2        | `iters`       | `1000`       | **Total** measured iterations per side, split across workers.                                 |
 | 3        | `connections` | `1`          | Concurrent worker connections per side; bound by `pg_transport.max_backend_pool_size` (autoscaling ceiling — see [pool.md](pool.md) and [Q10](roadmap.md#22-still-open--deferred-only)). |
 | 4        | `pool`        | `""`         | Override `pg_transport.max_backend_pool_size`. Empty ⇒ `pool = connections` (apples-to-apples, no contention). |
@@ -131,10 +131,10 @@ Per row:
 A useful "is the architecture pulling its weight?" sweep:
 
 ```sh
-just bench pg18 4000 1
-just bench pg18 4000 4
-just bench pg18 8000 8
-just bench pg18 8000 16
+just bench pg19 4000 1
+just bench pg19 4000 4
+just bench pg19 8000 8
+just bench pg19 8000 16
 ```
 
 Read `p50` (median latency) and `max` (tail latency). A healthy v0
@@ -154,7 +154,7 @@ Positional arguments:
 
 | Position | Name       | Default | Meaning                                                                                                  |
 | -------- | ---------- | ------- | -------------------------------------------------------------------------------------------------------- |
-| 1        | `pg`       | `pg18`  | Postgres major.                                                                                          |
+| 1        | `pg`       | `pg19`  | Postgres major.                                                                                          |
 | 2        | `mode`     | `select`| `select` runs `pgbench -S` (read-only), `nupdate` runs `pgbench -N` (simple update), and `tpcb` / `tpcb-rw` run default TPC-B-like mode. Ignored when `script` is set. |
 | 3        | `duration` | `10`    | Seconds (`pgbench -T`).                                                                                   |
 | 4        | `clients`  | `4`     | Concurrent clients per side (`pgbench -c -j`); bound by `max_backend_pool_size` against pg_transport.   |
@@ -283,9 +283,9 @@ reason — we're solving the same problem.
 **Sample invocations:**
 
 ```sh
-just pgbench pg18 select 30 32 "" spi 1                                # -C with built-in -S
-just pgbench pg18 select 30 32 "" spi 1 bench/scripts/select_one.sql   # -C with minimal probe
-just pgbench pg18 select 30 32 "" spi 0                                # baseline (no -C)
+just pgbench pg19 select 30 32 "" spi 1                                # -C with built-in -S
+just pgbench pg19 select 30 32 "" spi 1 bench/scripts/select_one.sql   # -C with minimal probe
+just pgbench pg19 select 30 32 "" spi 0                                # baseline (no -C)
 ```
 
 Run the `connect=0` / `connect=1` pair on the same hardware in the
@@ -342,7 +342,7 @@ Positional arguments:
 
 | Position | Name         | Default              | Meaning                                                                                                  |
 | -------- | ------------ | -------------------- | -------------------------------------------------------------------------------------------------------- |
-| 1        | `pg`         | `pg18`               | Postgres major.                                                                                          |
+| 1        | `pg`         | `pg19`               | Postgres major.                                                                                          |
 | 2        | `workload`   | `oltp_read_write`    | sysbench test name: `oltp_read_only` \| `oltp_read_write` \| `oltp_point_select` \| `oltp_insert` \| `oltp_update_index` \| `oltp_update_non_index` \| `oltp_delete`. See §3.2 for which work on v0 pg_transport. |
 | 3        | `tables`     | `16`                 | Number of bench tables.                                                                                  |
 | 4        | `table_size` | `100000`             | Rows per table. Default (~16 MB total) fits in default `shared_buffers` (128 MB) — cache-hot bench. Bump to `1000000` (~1.6 GB, ~12× `shared_buffers`) for real disk traffic. Prepare time: ~5 s at 100k, ~60 s at 1M. |
@@ -423,18 +423,18 @@ the cluster in `cleanup()`, so each invocation is deterministic.
 
 ```sh
 # Cache-hot point-select at moderate concurrency
-just sysbench pg18 oltp_point_select 16 100000  30 16
+just sysbench pg19 oltp_point_select 16 100000  30 16
 
 # Read-only with skip_trx=on (isolates per-statement overhead
 # from explicit-transaction overhead)
-just sysbench pg18 oltp_read_only    16 100000  30 16 "" spi on
+just sysbench pg19 oltp_read_only    16 100000  30 16 "" spi on
 
 # Read-write at threads=1 to avoid the sysbench delete_inserts
 # race documented in §3.2 ¹
-just sysbench pg18 oltp_read_write   16 100000  30  1 "" spi off
+just sysbench pg19 oltp_read_write   16 100000  30  1 "" spi off
 
 # Larger-than-cache working set (real disk traffic)
-just sysbench pg18 oltp_point_select 16 1000000 60 16
+just sysbench pg19 oltp_point_select 16 1000000 60 16
 ```
 
 ### 3.5 Smoke-test numbers (2026-05-23)
@@ -551,7 +551,7 @@ shapes.
 New file **`just/sysbench.just`** modelled on `pgbench.just`:
 
 ```
-just sysbench [pg=pg18] [workload=oltp_read_write] \
+just sysbench [pg=pg19] [workload=oltp_read_write] \
               [tables=16] [table_size=1000000] \
               [duration=60] [threads=64] [reconnect=0] \
               [pool=""] [backend=spi]
@@ -660,7 +660,7 @@ tps. Worth landing alongside Phase A or B.
   not. If we want cross-run regression detection (and we should, for
   a published benchmark page), align both. ~20 LOC.
 - **A formal "is the new harness broken?" smoke test in CI** — run a
-  single short `just sysbench pg18 oltp_point_select … threads=2 duration=5`
+  single short `just sysbench pg19 oltp_point_select … threads=2 duration=5`
   on PR builds to catch harness regressions. No throughput assertion,
   just exit code. Avoids the harness rotting between publications.
 

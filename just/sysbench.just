@@ -31,7 +31,7 @@ SYSBENCH_SOCKETS := "/tmp/pg_transport_sysbench"
 #
 # Positional parameters (just 1.51 has no kwarg form — same restriction
 # as just/bench.just and just/pgbench.just):
-#   1. pg          (default pg18)  — Postgres major.
+#   1. pg          (default pg19)  — Postgres major.
 #   2. workload    (default oltp_read_write) — sysbench test name:
 #                                    oltp_read_only | oltp_read_write
 #                                    | oltp_point_select | oltp_insert
@@ -91,10 +91,10 @@ SYSBENCH_SOCKETS := "/tmp/pg_transport_sysbench"
 #
 # Examples:
 #   just sysbench                                                       # 30s read-write
-#   just sysbench pg18 oltp_point_select 16 100000  30 16              # no transactions
-#   just sysbench pg18 oltp_read_only    16 100000  30 16 "" spi off   # SPI backend, native BEGIN/COMMIT
-#   just sysbench pg18 oltp_read_only    16 100000  30 16 "" direct off # direct backend, native BEGIN/COMMIT
-#   just sysbench pg18 oltp_read_write   16 1000000 60 32 "" spi off   # larger-than-cache
+#   just sysbench pg19 oltp_point_select 16 100000  30 16              # no transactions
+#   just sysbench pg19 oltp_read_only    16 100000  30 16 "" spi off   # SPI backend, native BEGIN/COMMIT
+#   just sysbench pg19 oltp_read_only    16 100000  30 16 "" direct off # direct backend, native BEGIN/COMMIT
+#   just sysbench pg19 oltp_read_write   16 1000000 60 32 "" spi off   # larger-than-cache
 sysbench pg=default_pg workload="oltp_read_write" tables="16" table_size="100000" duration="30" threads="16" pool="" backend="spi" skip_trx="off":
     #!/usr/bin/env bash
     set -euo pipefail

@@ -30,7 +30,7 @@
 #                  (default: empty = autoscale)
 #   POOL         pg_transport.max_backend_pool_size override
 #                  default empty (autoscaler ceiling stays at default)
-#   PG           pg major suffix the harness expects (default pg18)
+#   PG           pg major suffix the harness expects (default pg19)
 #   RUNS         number of repetitions per cell (default 1)
 #                  results.tsv keeps every run; results.md reports
 #                  the arithmetic mean of each metric
@@ -89,7 +89,7 @@ CONNECTIONS="${CONNECTIONS:-1 4 8 16}"
 BACKENDS="${BACKENDS:-spi direct}"
 ITERS="${ITERS:-}"
 POOL="${POOL:-}"
-PG="${PG:-pg18}"
+PG="${PG:-pg19}"
 RUNS="${RUNS:-1}"
 
 if (( RUNS < 1 )); then
