@@ -31,7 +31,7 @@
 #                  minimal-execution probe that pairs with CONNECT=1)
 #   POOL         pg_transport.max_backend_pool_size override
 #                  default empty (autoscaler ceiling stays at default)
-#   PG           pg major suffix the harness expects (default pg18)
+#   PG           pg major suffix the harness expects (default pg19)
 #   RUNS         number of repetitions per cell (default 1)
 #                  results.tsv keeps every run; results.md reports the
 #                  mean of each (vanilla, pg_transport) pair
@@ -100,7 +100,7 @@ DURATION="${DURATION:-15}"
 CONNECT="${CONNECT:-0}"
 SCRIPT="${SCRIPT:-}"
 POOL="${POOL:-}"
-PG="${PG:-pg18}"
+PG="${PG:-pg19}"
 RUNS="${RUNS:-1}"
 
 case "$CONNECT" in

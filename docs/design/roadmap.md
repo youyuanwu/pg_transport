@@ -160,7 +160,7 @@ and FATALs otherwise (`crates/core/src/lib.rs`). Trade: operator
 config burden vs. first-connection latency excluding pool spawn +
 postmaster-owned restart policy. Live pool resize deferred to Q15.
 
-**Q5. Cargo feature defaults** — none in v0 beyond pgrx's `pg18` +
+**Q5. Cargo feature defaults** — none in v0 beyond pgrx's `pg19` +
 `pg_test`. Reopens when a second transport lands; for now
 `tcp_handoff` is compiled in unconditionally. See
 [workspace.md §2](workspace.md#2-cargo-features--deliberately-minimal).

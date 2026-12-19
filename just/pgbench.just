@@ -25,7 +25,7 @@ PGBENCH_SOCKETS := "/tmp/pg_transport_sockets"
 #
 # Positional parameters (just 1.51 has no kwarg form — see
 # just/bench.just for the same restriction):
-#   1. pg          (default pg18)  — Postgres major.
+#   1. pg          (default pg19)  — Postgres major.
 #   2. mode        (default select) — `select` runs `pgbench -S`
 #                                    (read-only). `nupdate` runs
 #                                    `pgbench -N` (simple update,
@@ -67,13 +67,13 @@ PGBENCH_SOCKETS := "/tmp/pg_transport_sockets"
 #
 # Examples:
 #   just pgbench                              # 10s select, 4 clients, default pool
-#   just pgbench pg18 select 30 8             # 30s select, 8 clients
-#   just pgbench pg18 nupdate 30 8            # 30s simple-update, 8 clients
-#   just pgbench pg18 tpcb 30 8               # 30s tpcb-like, 8 clients
-#   just pgbench pg18 select 10 16 1          # 16 clients, pool ceiling=1 (saturation)
-#   just pgbench pg18 select 10 4 "" direct   # force direct backend on pg_transport
-#   just pgbench pg18 select 30 32 "" spi 1   # connection-churn (-C) showcase
-#   just pgbench pg18 select 30 32 "" spi 1 bench/scripts/select_one.sql
+#   just pgbench pg19 select 30 8             # 30s select, 8 clients
+#   just pgbench pg19 nupdate 30 8            # 30s simple-update, 8 clients
+#   just pgbench pg19 tpcb 30 8               # 30s tpcb-like, 8 clients
+#   just pgbench pg19 select 10 16 1          # 16 clients, pool ceiling=1 (saturation)
+#   just pgbench pg19 select 10 4 "" direct   # force direct backend on pg_transport
+#   just pgbench pg19 select 30 32 "" spi 1   # connection-churn (-C) showcase
+#   just pgbench pg19 select 30 32 "" spi 1 bench/scripts/select_one.sql
 pgbench pg=default_pg mode="select" duration="10" clients="4" pool="" backend="spi" connect="0" script="":
     #!/usr/bin/env bash
     set -euo pipefail

@@ -445,7 +445,7 @@ fn execute_impl(
         // Decode params into the SPI-shaped (values, nulls) pair.
         // Per-type input/receive helpers raise PG ERROR on
         // malformed bytes; with_spi catches that.
-        let (mut values, nulls) = decode_parameters(parameters, param_oids, &param_is_binary)?;
+        let (values, nulls) = decode_parameters(parameters, param_oids, &param_is_binary)?;
 
         // SAFETY: inside SPI; SPI_execute_plan is the documented
         // executor for SPI_prepare'd plans. Negative rc → error.
@@ -453,9 +453,9 @@ fn execute_impl(
             pg_sys::SPI_execute_plan(
                 plan_ptr,
                 if values.is_empty() {
-                    std::ptr::null_mut()
+                    std::ptr::null()
                 } else {
-                    values.as_mut_ptr()
+                    values.as_ptr()
                 },
                 if nulls.is_empty() {
                     std::ptr::null()

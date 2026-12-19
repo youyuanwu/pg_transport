@@ -46,7 +46,7 @@
 //!
 //! Both bridges convert PG ERRORs / SPI return codes to pgwire
 //! `ErrorResponse` frames in identical ways. [`spi_rc_error`],
-//! [`generic_error`], and [`panic_to_pgwire`] live here so the
+//! [`generic_error`], and [`abort_panic_to_pgwire`] live here so the
 //! two bridges share one implementation.
 
 use std::any::Any;
@@ -136,7 +136,7 @@ impl SpiCtx {
 /// On panic (PG ERROR longjmp'd through pgrx into a Rust panic):
 /// calls `AbortCurrentTransaction` (which itself cleans up SPI
 /// state and the snapshot) and converts the panic payload to a
-/// `PgWireError` via [`panic_to_pgwire`].
+/// `PgWireError` via [`abort_panic_to_pgwire`].
 ///
 /// `body` receives a `&`[`SpiCtx`] it can use to call SPI-only
 /// helpers ([`SpiCtx::keep_plan`], [`SpiTuples::current`]).
@@ -219,13 +219,7 @@ where
             // through the body. AbortCurrentTransaction handles
             // SPI cleanup and snapshot stack itself; we must NOT
             // call Pop here.
-            //
-            // SAFETY: AbortCurrentTransaction is safe from any
-            // non-DEFAULT TBLOCK_* state.
-            unsafe {
-                pg_sys::AbortCurrentTransaction();
-            }
-            Err(panic_to_pgwire(panic_payload))
+            Err(abort_panic_to_pgwire(panic_payload))
         }
     }
 }
@@ -692,13 +686,14 @@ pub fn aborted_transaction_block_error() -> PgWireError {
     )))
 }
 
-/// Convert a caught panic payload into a `PgWireError`. pgrx's
+/// Recover the transaction and convert the caught panic to a `PgWireError`. pgrx's
 /// `pg_guard` catches PG ERROR longjmps and re-raises them via
 /// `resume_unwind(Box::new(CaughtError::*))`, so the outer
 /// `catch_unwind` receives a `Box<dyn Any>` whose concrete type is
 /// `CaughtError`. Bare `panic_any(ErrorReportWithLevel)` and bare
 /// `panic!("...")` are handled as fallbacks.
-pub fn panic_to_pgwire(payload: Box<dyn Any + Send>) -> PgWireError {
+pub fn abort_panic_to_pgwire(payload: Box<dyn Any + Send>) -> PgWireError {
+    abort_after_caught_panic(payload.as_ref());
     if let Some(caught) = payload.downcast_ref::<CaughtError>() {
         return error_report_to_pgwire(extract_report(caught));
     }
@@ -714,11 +709,26 @@ pub fn panic_to_pgwire(payload: Box<dyn Any + Send>) -> PgWireError {
     generic_error("pg_transport", "unknown panic payload")
 }
 
+/// Recover from a panic caught at a worker's transaction boundary.
+pub(crate) fn abort_after_caught_panic(payload: &(dyn Any + Send)) {
+    // pgrx retains caught PostgreSQL ERRORs for rethrow. We're consuming
+    // this one, so clear the stack before calling back into PostgreSQL.
+    unsafe {
+        if matches!(
+            payload.downcast_ref::<CaughtError>(),
+            Some(CaughtError::PostgresError(_))
+        ) {
+            pg_sys::FlushErrorState();
+        }
+        pg_sys::AbortCurrentTransaction();
+    }
+}
+
 /// Convert a [`CaughtError`] (the value type produced by
 /// `pgrx::PgTryBuilder::execute().catch_others(Err)`) to a
 /// `PgWireError`. Used by call sites that catch PG ERRORs via
 /// PgTryBuilder rather than `catch_unwind` (which produces a
-/// `Box<dyn Any>` payload — see [`panic_to_pgwire`]).
+/// `Box<dyn Any>` payload — see [`abort_panic_to_pgwire`]).
 pub fn caught_error_to_pgwire(caught: &CaughtError) -> PgWireError {
     error_report_to_pgwire(extract_report(caught))
 }

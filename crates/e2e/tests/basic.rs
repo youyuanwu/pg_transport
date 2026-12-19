@@ -827,18 +827,22 @@ async fn extended_query_syntax_error_keeps_connection_usable() -> Result<()> {
     // `division_by_zero_*` test but for the extended path.
     let c = Cluster::shared().await;
     let client = c.connect("postgres").await?;
-    let err = client
-        .query_one("SELECTT 1", &[])
-        .await
-        .expect_err("syntax error should fail");
-    let db = err
-        .as_db_error()
-        .unwrap_or_else(|| panic!("expected DbError, got: {err:?}"));
-    assert!(
-        db.message().contains("syntax error"),
-        "expected PG-native syntax-error message, got: {}",
-        db.message()
-    );
+    // Exercise more errors than PostgreSQL's five-entry ERROR stack
+    // can hold if the worker fails to clear it between requests.
+    for _ in 0..6 {
+        let err = client
+            .query_one("SELECTT 1", &[])
+            .await
+            .expect_err("syntax error should fail");
+        let db = err
+            .as_db_error()
+            .unwrap_or_else(|| panic!("expected DbError, got: {err:?}"));
+        assert!(
+            db.message().contains("syntax error"),
+            "expected PG-native syntax-error message, got: {}",
+            db.message()
+        );
+    }
     // Connection still works for a follow-up query.
     let row = client.query_one("SELECT 99::int", &[]).await?;
     let v: i32 = row.get(0);

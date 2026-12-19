@@ -399,7 +399,7 @@ pub(crate) mod test_helpers {
     unsafe extern "C-unwind" fn fake_pgss_post_parse_analyze_hook(
         _pstate: *mut pg_sys::ParseState,
         _query: *mut pg_sys::Query,
-        _jstate: *mut pg_sys::JumbleState,
+        _jstate: *const pg_sys::JumbleState,
     ) {
         // SAFETY: pgstat_get_my_query_id is a backend-local
         // PgBackendStatus read; always safe after pgstat init.

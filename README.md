@@ -1,7 +1,7 @@
 # pg_transport
 
 > Status: **research framework** — not production software.
-> Language: **Rust + pgrx 0.20** · Target: **PostgreSQL 18** · License: MIT.
+> Language: **Rust + pgrx 0.20** · Target: **PostgreSQL 19** · License: MIT.
 
 `pg_transport` is a PostgreSQL extension that experiments with
 **alternative in-process network entry points** for PG. It runs as a
@@ -14,13 +14,13 @@ CatCache/RelCache cold start.
 
 The explicit goal is to make swapping transports a small, controlled
 experiment with comparable benchmark numbers, *not* to ship a
-production server. That said, the warm-pool + fd-handoff design
-already **outperforms vanilla PG 18 in connection-churn workloads
+production server. In the published PG 18 benchmarks, the warm-pool
+and fd-handoff design **outperformed vanilla PG in connection-churn workloads
 (up to ~15×) and in concurrent prepared-statement OLTP past physical-core
 saturation (up to ~2.2×)**, while staying at parity for steady-state
 single-statement workloads on a long-lived connection — see
 [Benchmarks](#benchmarks) below for the full picture, including the
-regimes where it currently regresses.
+regimes where it regressed.
 
 ## Features
 
@@ -44,7 +44,7 @@ See [docs/design/README.md](docs/design/README.md) for the full doc index.
 
 ```
                        ┌───────────────────────────────────────────────┐
-                       │  PostgreSQL postmaster   (unmodified PG 18)   │
+                       │  PostgreSQL postmaster   (unmodified PG 19)   │
                        │  spawns bgworkers from                        │
                        │  shared_preload_libraries                     │
                        └────────────────────────┬──────────────────────┘
@@ -80,7 +80,7 @@ See [docs/design/README.md](docs/design/README.md) for the full doc index.
 
 Three process classes, one cdylib:
 
-- **Postmaster** — unmodified PG 18. Boots the extension via
+- **Postmaster** — unmodified PG 19. Boots the extension via
   `shared_preload_libraries`; spawns the frontend bgworker at
   startup and slot bgworkers on demand (`load_dynamic`).
 - **Frontend bgworker** (1 process) — owns the tokio runtime, the
@@ -106,10 +106,10 @@ Source map: [`crates/core/`](crates/core) (cdylib),
 Requires Rust 1.100+ and the `just` task runner.
 
 ```sh
-# One-time: provision PG 18 under $PGRX_HOME (~5–10 min, ~1.5 GB)
+# One-time: provision PG 19 under $PGRX_HOME (~5–10 min, ~1.5 GB)
 just init
 
-# Build + install into the pgrx PG 18 tree, run e2e suite
+# Build + install into the pgrx PG 19 tree, run e2e suite
 just e2e
 ```
 

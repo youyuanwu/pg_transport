@@ -18,7 +18,7 @@ BENCH_SOCKETS := "/tmp/pg_transport_sockets"
 #
 # Positional parameters (just 1.51 does NOT support name=value kwargs
 # at the call site — args bind strictly by position):
-#   1. pg          (default pg18)  — Postgres major; matches the rest
+#   1. pg          (default pg19)  — Postgres major; matches the rest
 #                                    of the Justfile.
 #   2. iters       (default 1000)  — total measured iterations PER SIDE
 #                                    (split across workers).
@@ -45,10 +45,10 @@ BENCH_SOCKETS := "/tmp/pg_transport_sockets"
 #
 # Examples:
 #   just bench                                # all defaults: 1 conn, default pool
-#   just bench pg18 1000 4                    # 4 conns, default pool ceiling
-#   just bench pg18 1000 16 1                 # 16 conns, pool ceiling=1 (saturation)
-#   just bench pg18 10000 8 "" /tmp/b.csv     # 8 conns, default pool, CSV out
-#   just bench pg18 10000 8 "" "" direct      # direct backend mode
+#   just bench pg19 1000 4                    # 4 conns, default pool ceiling
+#   just bench pg19 1000 16 1                 # 16 conns, pool ceiling=1 (saturation)
+#   just bench pg19 10000 8 "" /tmp/b.csv     # 8 conns, default pool, CSV out
+#   just bench pg19 10000 8 "" "" direct      # direct backend mode
 bench pg=default_pg iters="1000" connections="1" pool="" csv="" mode="spi":
     #!/usr/bin/env bash
     set -euo pipefail

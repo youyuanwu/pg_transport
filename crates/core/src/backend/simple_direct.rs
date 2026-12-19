@@ -74,7 +74,7 @@ use super::dest_receiver::{
 use super::executor::{ParamList, Portal, ScopedMemoryContext, TupleDescRef, XactCtx, with_xact};
 use super::observability::{DebugQueryGuard, StatementTimeoutGuard};
 use super::spi::{
-    aborted_transaction_block_error, caught_error_to_pgwire, generic_error, panic_to_pgwire,
+    abort_panic_to_pgwire, aborted_transaction_block_error, caught_error_to_pgwire, generic_error,
 };
 
 // ---------------------------------------------------------------------------
@@ -643,10 +643,9 @@ fn execute_with_implicit_block(parsed: &ParsedQuery<'_>) -> PgWireResult<Vec<Res
             // for the implicit-block "first error rolls back all"
             // rule.
             //
-            // SAFETY: AbortCurrentTransaction handles snapshot
-            // cleanup itself; we do not Pop here.
-            unsafe { pg_sys::AbortCurrentTransaction() };
-            Err(panic_to_pgwire(panic_payload))
+            // AbortCurrentTransaction handles snapshot cleanup
+            // itself; we do not Pop here.
+            Err(abort_panic_to_pgwire(panic_payload))
         }
     }
 }

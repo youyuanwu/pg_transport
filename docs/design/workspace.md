@@ -94,7 +94,7 @@ crates have no SQL surface.
 ## 2. Cargo features — deliberately minimal
 
 `crates/core/Cargo.toml` has only the two features pgrx itself
-requires (`pg18` for the PG-version-specific symbols, `pg_test` for
+requires (`pg19` for the PG-version-specific symbols, `pg_test` for
 `cargo pgrx test`). There are no *transport* feature gates: the
 single v0 transport (`tcp_handoff`) is unconditionally compiled in
 as a `handoff/tcp.rs` module.
@@ -102,8 +102,8 @@ as a `handoff/tcp.rs` module.
 ```toml
 # crates/core/Cargo.toml
 [features]
-default = ["pg18"]
-pg18    = ["pgrx/pg18", "pgrx-tests/pg18"]
+default = ["pg19"]
+pg19    = ["pgrx/pg19", "pgrx-tests/pg19"]
 pg_test = []
 
 [dependencies]
@@ -133,7 +133,7 @@ cargo pgrx install --release
 just phase0-gate     # = cargo check -p api -p pg_transport
 ```
 
-There is no `--features` flag in v0 worth setting; pg18 + pg_test
+There is no `--features` flag in v0 worth setting; pg19 + pg_test
 default on, and there's nothing else to toggle.
 
 ## 4. Registry — how transports get wired in

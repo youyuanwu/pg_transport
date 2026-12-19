@@ -35,7 +35,7 @@ Two execution backends on the pg_transport side, selected via
   `WireDestReceiver` whose `receiveSlot` writes length-prefixed
   encoded bytes directly into the wire `BytesMut`.
 
-Recipe: `just bench pg18 <iters> <connections> "" "" {spi|direct}`.
+Recipe: `just bench pg19 <iters> <connections> "" "" {spi|direct}`.
 
 ### pgbench
 
@@ -48,7 +48,7 @@ Standard PG-shipped `pgbench` driving three workloads:
 - **`tpcb`** — default TPC-B-like: BEGIN + 3 UPDATEs + SELECT +
   INSERT + END inside a single multi-statement `'Q'`.
 
-Recipe: `just pgbench pg18 {select|nupdate|tpcb} <duration_s> <clients> "" {spi|direct}`.
+Recipe: `just pgbench pg19 {select|nupdate|tpcb} <duration_s> <clients> "" {spi|direct}`.
 
 pgbench connections are long-lived for the test duration; `initial
 connection time` is reported separately and isn't folded into the
@@ -68,7 +68,7 @@ Three workloads in §2:
 - **`oltp_update_index`** — one indexed `UPDATE` per transaction
   inside an explicit `BEGIN`/`COMMIT`.
 
-Recipe: `just sysbench pg18 <workload> <tables> <table_size> <duration_s> <threads> "" {spi|direct} off`.
+Recipe: `just sysbench pg19 <workload> <tables> <table_size> <duration_s> <threads> "" {spi|direct} off`.
 Matrix runs: [`scripts/sysbench_sweep.sh`](../../scripts/sysbench_sweep.sh).
 
 Same per-cluster setup as pgbench (fresh `initdb`, `shared_preload_libraries`,
@@ -302,10 +302,10 @@ Mechanical reading:
 Reproduce:
 
 ```sh
-just pgbench pg18 select 20  4 "" spi 1                                # clients=4
-just pgbench pg18 select 20 16 "" spi 1                                # clients=16
-just pgbench pg18 select 20 32 "" spi 1                                # clients=32
-just pgbench pg18 select 20 16 "" spi 1 bench/scripts/select_one.sql   # probe
+just pgbench pg19 select 20  4 "" spi 1                                # clients=4
+just pgbench pg19 select 20 16 "" spi 1                                # clients=16
+just pgbench pg19 select 20 32 "" spi 1                                # clients=32
+just pgbench pg19 select 20 16 "" spi 1 bench/scripts/select_one.sql   # probe
 ```
 
 ### sysbench, 20 s, 16 tables × 100k rows (cache-hot), 2026-05-24
@@ -415,7 +415,7 @@ Reproduce:
 ./scripts/sysbench_sweep.sh
 
 # Single cell:
-just sysbench pg18 oltp_read_only 16 100000 20 32 "" spi off
+just sysbench pg19 oltp_read_only 16 100000 20 32 "" spi off
 ```
 
 ## 3. Where we sit vs. other pooling solutions

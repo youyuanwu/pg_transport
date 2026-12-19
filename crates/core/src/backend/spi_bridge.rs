@@ -37,8 +37,8 @@ use pgwire::messages::data::DataRow;
 use super::dest_receiver::ColumnEncoder;
 use super::observability::{DebugQueryGuard, StatementTimeoutGuard};
 use super::spi::{
-    SpiCtx, SpiTuples, aborted_transaction_block_error, caught_error_to_pgwire, generic_error,
-    panic_to_pgwire, spi_rc_error, with_spi,
+    SpiCtx, SpiTuples, abort_panic_to_pgwire, aborted_transaction_block_error,
+    caught_error_to_pgwire, generic_error, spi_rc_error, with_spi,
 };
 
 /// Run a simple-query string through SPI and shape the result into
@@ -292,11 +292,10 @@ fn execute_with_implicit_block_spi(
             // on the SPI side: the implicit block plus every
             // earlier sub-statement's work rolls back here.
             //
-            // SAFETY: AbortCurrentTransaction handles SPI state
+            // AbortCurrentTransaction handles SPI state
             // and the snapshot stack itself; we do NOT call
             // SPI_finish or PopActiveSnapshot here.
-            unsafe { pg_sys::AbortCurrentTransaction() };
-            Err(panic_to_pgwire(panic_payload))
+            Err(abort_panic_to_pgwire(panic_payload))
         }
     }
 }
@@ -687,12 +686,7 @@ pub(super) fn handle_xact_control_one(cmd: XactCmd) -> PgWireResult<Response> {
 
     match outcome {
         Ok(tag) => Ok(Response::Execution(tag)),
-        Err(panic_payload) => {
-            unsafe {
-                pg_sys::AbortCurrentTransaction();
-            }
-            Err(panic_to_pgwire(panic_payload))
-        }
+        Err(panic_payload) => Err(abort_panic_to_pgwire(panic_payload)),
     }
 }
 

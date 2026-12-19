@@ -26,7 +26,7 @@
 #   DURATION     sysbench --time, seconds           (default 20)
 #   POOL         pg_transport.max_backend_pool_size (default empty;
 #                  autoscaler grows on demand)
-#   PG           pg major suffix the harness expects (default pg18)
+#   PG           pg major suffix the harness expects (default pg19)
 #   OUTDIR       output directory                   (default
 #                  /tmp/pg_transport_sweep/<UTC-timestamp>)
 #
@@ -79,7 +79,7 @@ TABLES="${TABLES:-16}"
 TABLE_SIZE="${TABLE_SIZE:-100000}"
 DURATION="${DURATION:-20}"
 POOL="${POOL:-}"
-PG="${PG:-pg18}"
+PG="${PG:-pg19}"
 
 if [[ -z "${OUTDIR:-}" ]]; then
     ts="$(date -u +%Y%m%dT%H%M%SZ)"

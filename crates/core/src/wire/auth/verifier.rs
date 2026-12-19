@@ -41,6 +41,8 @@ use std::panic::{AssertUnwindSafe, catch_unwind};
 
 use pgrx::pg_sys;
 
+use crate::backend::spi::abort_after_caught_panic;
+
 /// Parsed `pg_authid.rolpassword` for one role.
 #[derive(Debug, Clone)]
 #[allow(dead_code)] // Scram/Md5 payloads consumed in phase 7.3 (crypto).
@@ -117,10 +119,8 @@ pub fn load_rolpassword(role: &str) -> Result<RolPassword, String> {
             }
             Err(err)
         }
-        Err(_panic_payload) => {
-            unsafe {
-                pg_sys::AbortCurrentTransaction();
-            }
+        Err(panic_payload) => {
+            abort_after_caught_panic(panic_payload.as_ref());
             // We intentionally swallow the panic payload here:
             // surfacing a PG-internal panic message to an
             // unauthenticated client is an information leak. The

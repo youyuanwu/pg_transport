@@ -77,11 +77,10 @@ doctor:
     section "pgrx provisioning ($PGRX_HOME)"
     if [[ -f "$PGRX_HOME/config.toml" ]]; then
         ok "$PGRX_HOME/config.toml" "present"
-        cfg=$(awk -F'=' '/^pg18[[:space:]]*=/ {gsub(/[" ]/,"",$2); print $2}' "$PGRX_HOME/config.toml")
-        if [[ -n "$cfg" && -x "$cfg" ]]; then
-            ok pg18 "$("$cfg" --version)"
+        if cfg=$(just _pg-config {{default_pg}}) && [[ -x "$cfg" ]]; then
+            ok {{default_pg}} "$("$cfg" --version)"
         else
-            bad pg18 "config.toml has no usable pg18 entry — run 'just init'"
+            bad {{default_pg}} "config.toml has no usable {{default_pg}} entry — run 'just init'"
         fi
     else
         bad PGRX_HOME "no config.toml — run 'just init'"

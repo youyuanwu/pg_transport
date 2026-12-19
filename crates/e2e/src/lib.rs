@@ -45,7 +45,7 @@
 //! * `cargo pgrx install` has been run against the same Postgres install
 //!   so `pg_transport.so` + `pg_transport.control` are in PGRX's share /
 //!   lib trees. The `just e2e` recipe handles this.
-//! * `$PGRX_HOME/config.toml` lists a `pg18` line (i.e. `just init` has
+//! * `$PGRX_HOME/config.toml` lists a `pg19` line (i.e. `just init` has
 //!   been run). Override with `PG_TRANSPORT_E2E_PG_BIN=/path/to/bin`.
 //! * Ports [`PT_PORT`] (5454, hard-coded by `frontend.rs::PHASE_3_TCP_BIND`)
 //!   and [`PG_PORT`] (54330) are free on `127.0.0.1`. Cannot run
@@ -509,7 +509,7 @@ pub fn text_column(msgs: &[SimpleQueryMessage]) -> Vec<String> {
 ///
 /// Order of preference:
 /// 1. `PG_TRANSPORT_E2E_PG_BIN` env var (manual override).
-/// 2. Parse `$PGRX_HOME/config.toml` for the `pg18` entry and take
+/// 2. Parse `$PGRX_HOME/config.toml` for the `pg19` entry and take
 ///    its dirname. Mirrors the `_pg-config` awk helper in the root
 ///    `Justfile`.
 fn resolve_pg_bin() -> Result<PathBuf> {
@@ -524,12 +524,12 @@ fn resolve_pg_bin() -> Result<PathBuf> {
     let cfg = std::fs::read_to_string(&cfg_path)
         .with_context(|| format!("read {}", cfg_path.display()))?;
 
-    // Minimal parse: look for `pg18 = "/path/to/pg_config"`. We don't
+    // Minimal parse: look for `pg19 = "/path/to/pg_config"`. We don't
     // pull in a TOML crate just for this; the file is well-formed and
     // pgrx writes it.
     for line in cfg.lines() {
         let line = line.trim();
-        if let Some(rest) = line.strip_prefix("pg18") {
+        if let Some(rest) = line.strip_prefix("pg19") {
             let rest = rest.trim_start();
             if let Some(rest) = rest.strip_prefix('=') {
                 let val = rest.trim().trim_matches('"');
@@ -542,7 +542,7 @@ fn resolve_pg_bin() -> Result<PathBuf> {
         }
     }
     bail!(
-        "no `pg18` entry in {} — run `just init` first",
+        "no `pg19` entry in {} — run `just init` first",
         cfg_path.display()
     )
 }
