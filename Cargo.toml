@@ -31,7 +31,7 @@ futures = { version = "0.3", default-features = false }
 # protocol; phase 8 enables TLS via tokio_rustls + ring (Q12
 # re-litigated as Q26 — pgwire 0.40 hard-binds TLS to tokio_rustls,
 # so the original rust-openssl plan would need a pgwire fork).
-pgwire = { version = "0.43", default-features = false, features = ["server-api-ring"] }
+pgwire = { version = "0.44", default-features = false, features = ["server-api-ring"] }
 
 # Phase-5 bench client: tokio-postgres as the libpq-compatible
 # client driver. `default = ["runtime"]` is fine — bench is its
