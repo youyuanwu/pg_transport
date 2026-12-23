@@ -16,6 +16,5 @@ authors.workspace      = true
 
 [dependencies]
 tokio      = { workspace = true, features = ["net"] }
-futures    = { workspace = true }
 tokio-util = { workspace = true }
 anyhow     = { workspace = true }

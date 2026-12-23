@@ -75,7 +75,7 @@ jobs:
 
       # Uses the channel pinned in rust-toolchain.toml and default Cargo caching.
       - name: Install Rust toolchain
-        uses: actions-rust-lang/setup-rust-toolchain@v1
+        uses: actions-rust-lang/setup-rust-toolchain@v2
         with:
           components: rustfmt, clippy
           # Keep warnings-as-errors scoped to Clippy in `just check`.
