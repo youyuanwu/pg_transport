@@ -55,7 +55,6 @@ rustls-pemfile  = "2"
 rustls-pki-types = "1"
 
 # Misc.
-thiserror   = "2"
 anyhow      = "1"
 async-trait = "0.1"
 bytes       = "1"

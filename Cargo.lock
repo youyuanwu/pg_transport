@@ -81,7 +81,6 @@ name = "api"
 version = "0.0.1"
 dependencies = [
  "anyhow",
- "futures",
  "tokio",
  "tokio-util",
 ]
